@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.ListAlt
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material3.Icon
@@ -90,7 +90,7 @@ private data class Tab(
 
 private val tabs = listOf(
     Tab(Route.Home, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home) { it.hasRoute<Route.Home>() },
-    Tab(Route.Issues, R.string.nav_issues, Icons.Filled.ListAlt, Icons.Outlined.ListAlt) { it.hasRoute<Route.Issues>() },
+    Tab(Route.Issues, R.string.nav_issues, Icons.AutoMirrored.Filled.ListAlt, Icons.AutoMirrored.Outlined.ListAlt) { it.hasRoute<Route.Issues>() },
     Tab(Route.Sensors, R.string.nav_sensors, Icons.Filled.Sensors, Icons.Outlined.Sensors) { it.hasRoute<Route.Sensors>() },
     Tab(Route.More, R.string.nav_more, Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz) { it.hasRoute<Route.More>() },
 )

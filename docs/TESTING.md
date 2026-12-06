@@ -1,27 +1,27 @@
 # Test plan and results
 
-**156 automated tests** across the whole test pyramid, plus 23 manual test cases.
+**161 automated tests** across the whole test pyramid, plus 24 manual test cases.
 Run on: Windows 11, Android Studio, Node 22; devices in §5. Last full run: November 8, 2026 (117 tests); the 39 added on November 18 are run with `run-all-tests.ps1` before Update 2.
 
 | Level of the pyramid | What we test there | Tests |
 | --- | --- | --- |
-| Unit (many, fast, no Android) | Rules, limits, boundaries, and view models with a **fake repository** injected through an interface | 120 |
+| Unit (many, fast, no Android) | Rules, limits, boundaries, and view models with a **fake repository** injected through an interface | 125 |
 | Integration (on the emulator) | Real Room database; **forced errors** from a fake weather service (offline, server error, empty answer) | 15 |
 | UI / end to end (on the emulator) | Real screens, view models and database: one complete task each, found by test tag or visible text | 8 |
 | Backend | The sync API | 13 |
 
 | Suite | Tests | How to run | Report |
 | --- | --- | --- | --- |
-| Android unit tests (JVM) | 120 | `cd android` → `.\gradlew testDebugUnitTest` | `android/app/build/reports/tests/testDebugUnitTest/index.html` |
+| Android unit tests (JVM) | 125 | `cd android` → `.\gradlew testDebugUnitTest` | `android/app/build/reports/tests/testDebugUnitTest/index.html` |
 | Android instrumented + Compose UI (emulator) | 23 | `cd android` → `.\gradlew connectedDebugAndroidTest` | `android/app/build/reports/androidTests/connected/debug/index.html` |
 | Backend API | 13 | `cd backend` → `npm test` | Terminal output (`# pass 13`) |
-| **Total** | **156** | | |
+| **Total** | **161** | | |
 
 CI (`.github/workflows/ci.yml`) runs the backend tests and the Android build + unit tests on every push to `main`.
 
 ---
 
-## 1. Android unit tests — 120
+## 1. Android unit tests — 125
 
 Pure Kotlin, no emulator needed. They cover the logic a tenant's PDF depends on.
 
@@ -242,6 +242,16 @@ The view model depends on the small `IssueWriter` interface, so the test injects
 | U119 | Gettysburg pasted into the description is kept whole | Long text is stored as typed |
 | U120 | a description longer than 2,000 characters is cut | Upper limit |
 
+### SensorWatchdogTest — 5 · when a silent thermometer raises "Thermometer not heard"
+
+| # | Test | What it proves |
+| --- | --- | --- |
+| U121 | 1- and 5-minute intervals use the 15-minute floor | No false alarm from a normally late batch |
+| U122 | a 10-minute interval waits two intervals plus five minutes (25 min) | Slow intervals are not flagged early |
+| U123 | alert boundary: one millisecond before vs. exactly at the threshold | Exact boundary |
+| U124 | alerts only once per silence | No repeated buzzing all night |
+| U125 | silent minutes round down and are never negative | The notification text is right |
+
 ---
 
 ## 2. Android instrumented tests — 23 (on the emulator)
@@ -318,7 +328,7 @@ A real (in-memory) Room cache and a fake Open-Meteo that we switch to "offline" 
 
 ---
 
-## 4. Manual test cases — 23 (emulator, plus a real phone for M13–M14)
+## 4. Manual test cases — 24 (emulator, plus a real phone for M13–M14)
 
 Run in order on a fresh install (App info → Storage → Clear storage). Backend running with `npm run dev`.
 
@@ -348,6 +358,7 @@ Run in order on a fresh install (App info → Storage → Clear storage). Backen
 | M21 | Tablet / landscape | Rotate the phone; run on a tablet emulator | Content stays in a centred column at most 720 dp wide; nothing overlaps | Not run yet |
 | M22 | Gettysburg Address everywhere | Copy the speech (search "Gettysburg Address text"), paste it into every field: setup, report issue, search, note, case number, sign-in email and password, thermometer address | No crash; one-line fields stay on one line; the counter says "Limit reached"; Save still works where the input is valid | Not run yet |
 | M23 | Long text in the PDF and letter | Report an issue with the speech as its description → Export PDF and Send notice | The PDF wraps the text across pages without running off the edge; the email opens | Not run yet |
+| M24 | Thermometer not heard | Bluetooth mode, Start monitoring, then take the thermometer out of range (another room) for 16 minutes | One "Thermometer not heard" notification; it disappears when the thermometer is back in range; the next reading is flagged GAP_BEFORE | Not run yet |
 
 Fill in the Result column yourselves after running each one, and change any "Pass" that didn't pass.
 
@@ -375,7 +386,7 @@ Tests are only trusted on the devices they were run on. Record each run here (de
 
 ## Evidence for the update
 
-- Screenshot of the unit-test report (120 passed)
+- Screenshot of the unit-test report (125 passed)
 - Screenshot of the instrumented-test report (23 passed)
 - Screenshot of the backend `npm test` output (13 passed)
 - Screenshot of the Android Studio Run window with the green test tree

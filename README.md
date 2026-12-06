@@ -12,22 +12,23 @@ Team: **Ankita Patra** (evidence, issues, notices, PDF) and **Priyanshu Singh** 
 | Milestone | Date | Status |
 | --- | --- | --- |
 | Proposal | Oct 20 | Submitted — [docs/Project_Proposal_Oct20.pdf](docs/Project_Proposal_Oct20.pdf) |
-| **Update 1: vertical slice** | **Nov 10** | **This release — see [docs/UPDATE1.md](docs/UPDATE1.md)** |
-| Update 2: feature-complete beta | Nov 24 | Planned |
-| Final submission and showcase | Dec 8 | Planned |
+| Update 1: vertical slice | Nov 10 | Done — [docs/UPDATE1.md](docs/UPDATE1.md) |
+| Update 2: feature-complete beta | Nov 24 | Done — [docs/UPDATE2.md](docs/UPDATE2.md) |
+| **Final submission and showcase** | **Dec 8** | **This release — [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md), demo script [docs/FINAL_DEMO_SCRIPT.md](docs/FINAL_DEMO_SCRIPT.md)** |
 
 ---
 
-## What works in Update 1 (the vertical slice)
+## What works in version 1.0
 
-**Simulator → Room → rules → chart → automatic issue**, end to end, on a real device or emulator, with Open-Meteo weather on the same chart and readings syncing to the backend.
+Everything below runs end to end on a real phone (with the Govee H5075 thermometer) or the emulator (with the simulator).
 
-1. **Set up** your apartment (address, unit, landlord) — stored in Room, start destination decided from DataStore.
-2. **Start monitoring** — a foreground service samples the (simulated or BLE) thermometer and writes each reading to Room through `ReadingsRepository.ingest()`, which flags implausible jumps and gaps, runs the 68/64/78 rules, tracks violation periods, and **opens a heat issue automatically** after two hours below the limit.
-3. **Replay cold night** — one tap feeds the proposal's Nov 9–10 night through the exact same pipeline so the demo doesn't need a cold room.
-4. **Home / Sensors** — Compose Canvas chart of indoor vs. the step-shaped legal limit with violation shading and the **Open-Meteo** outdoor line; loading / error / stale states; hours-below and lowest-reading stats; data-quality card.
-5. **Issues → Issue detail** — timeline of sensor events, notes and actions; the **Escalate** button that always names its next step (notice → inspection → repair reminders) and moves the issue through the legal order.
-6. **More** — sensor mode (simulated / BLE), sign-in to the backend, **Sync now** (also runs every 6 h via WorkManager), privacy statement, demo reset.
+1. **Setup:** apartment, unit, city and landlord, validated in the ViewModel; every field is limited and survives a pasted speech. Stored in Room; "setup done" in DataStore. **Start over** resets the app.
+2. **Real thermometer:** "Find my thermometer" lists nearby Govee sensors with their live temperature. A foreground service records with the screen off using a **low-power, filtered, batched Bluetooth scan**; the user picks a reading every 1, 5 or 10 minutes. A **"Thermometer not heard"** alert fires after 15 minutes of silence.
+3. **Rules and evidence pipeline:** every reading goes through `ReadingsRepository.ingest()` in one transaction: quality flags (gaps, jumps), the 68/64 °F law by time of day and season, cold periods, and an **automatic "No heat" issue** with a notification (mirrored to a paired watch) after two hours.
+4. **Chart:** our own Compose Canvas: indoor line, the **stepped legal limit**, shading below it, and the **Open-Meteo** outdoor line; long histories thinned to 800 points without hiding a dip. Loading, fresh, cached and failed weather states.
+5. **Issues:** report by hand or automatically; search; timeline; **photos fingerprinted with SHA-256** at capture (system camera, no camera permission); dated **notice letter** citing 105 CMR 410.180; legal steps Notice → Inspection → Certified → Resolved; **PDF evidence packet**; daily reminders.
+6. **Sync:** sign in, **Sync now** (also every 6 h with WorkManager); only readings, issue summaries and photo fingerprints leave the phone. **Log out** with confirmation.
+7. **Accessibility and layout:** headings and descriptions for TalkBack, 48 dp targets, text scaling, buttons that grow with their text, a 720 dp column on tablets and in landscape.
 
 Screens and the data path are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -104,10 +105,13 @@ Endpoints: `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /read
 ### 3. Tests
 
 ```bash
-# Android unit tests (JVM) — rules engine, violation detector, data quality, weather cross-check, simulator, chart data, decoders
+# Everything at once (Windows): unit, on-device (emulator open) and backend
+.\run-all-tests.ps1
+
+# Android unit tests (JVM, 125) — rules, violation detector, data quality, text limits, view models with fakes, PDF content, chart data, decoders
 cd android && ./gradlew testDebugUnitTest
 
-# Android instrumented tests — Room pipeline end to end + Compose UI test for the Home flow (needs an emulator/device)
+# Android on-device tests (23) — Room pipeline, photos, forced weather errors, Compose UI flows (needs an emulator/device)
 cd android && ./gradlew connectedDebugAndroidTest
 
 # Backend — 13 API tests with Node's built-in runner, no database needed
@@ -146,7 +150,8 @@ Full description, data model and the end-to-end data path: [docs/ARCHITECTURE.md
 - [docs/UPDATE2.md](docs/UPDATE2.md) — Nov 24 update: feature-complete beta, failure and empty states, known issues, release plan
 - [docs/REAL_DEVICE.md](docs/REAL_DEVICE.md) — running on a phone with the Govee thermometer; deploying the backend
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) — screen reader, large text and adaptive layout: what is built and how we check it
-- [docs/TESTING.md](docs/TESTING.md) — test plan and results (156 automated + 23 manual)
+- [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) (PDF: [FINAL_REPORT.pdf](docs/FINAL_REPORT.pdf)) — final report: architecture, testing, security, accessibility, AI use
+- [docs/TESTING.md](docs/TESTING.md) — test plan and results (161 automated + 24 manual)
 - [docs/BACKLOG.md](docs/BACKLOG.md) — user stories, acceptance criteria, owners, sprint status
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, data model, data flow, accessibility and privacy notes
 - [docs/WORKING_AGREEMENT.md](docs/WORKING_AGREEMENT.md) — roles, scrum-master rotation, branching and review rules
@@ -156,7 +161,7 @@ Full description, data model and the end-to-end data path: [docs/ARCHITECTURE.md
 
 ## Privacy and security
 
-- Photos and the apartment address never leave the phone. Only temperature readings, an issue summary (category, title, status, dates — never the description) and, later, photo hashes are uploaded, and only after the user signs in.
+- Photos and the apartment address never leave the phone. Only temperature readings, an issue summary (category, title, status, dates — never the description) and photo fingerprints (SHA-256) are uploaded, and only after the user signs in.
 - Room's database and the evidence folder are excluded from Android Auto Backup (`res/xml/backup_rules.xml`).
 - Secrets live in `android/local.properties` and `backend/.env`, both git-ignored; samples are provided. The only secret on the device is the backend's own short-lived JWT.
 - Permissions are requested only when needed: `POST_NOTIFICATIONS` when monitoring starts, `BLUETOOTH_SCAN/CONNECT` only in BLE mode. Simulated mode asks for nothing.
@@ -178,5 +183,5 @@ Habitable's own code is released under the [MIT License](LICENSE).
 
 ## Generative AI use
 
-Generative AI was used for guidance with Compose code organization, UI refinement, debugging, test-case review, and README wording. I reviewed, understood, tested, and adjusted the final code used in this application.
+We used Claude (Anthropic) for design decisions (testing the thermometer on a real phone because the emulator has no Bluetooth; batched scanning with a 1/5/10-minute interval for battery; a Compose Canvas chart instead of the Vico library, which drew the stepped legal limit as a slanted line) and for code, test and documentation suggestions on features we specified. We built, ran and tested every change on our machines and a real phone, reviewed every pull request, and can explain any part of the code. Details: [docs/AI_USE.md](docs/AI_USE.md) and section 4 of the [final report](docs/FINAL_REPORT.md).
 

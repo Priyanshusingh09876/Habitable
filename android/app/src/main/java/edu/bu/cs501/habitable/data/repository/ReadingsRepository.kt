@@ -66,7 +66,8 @@ class ReadingsRepository(
      * Persist one sample and run the rules. Returns what happened so the
      * foreground service can post a notification when an issue opens.
      */
-    suspend fun ingest(sensorId: Long, sample: SensorSample): IngestResult = db.withTransaction {
+    /** [minIssueMillis] overrides how long the cold must last before an issue opens (demo timing). */
+    suspend fun ingest(sensorId: Long, sample: SensorSample, minIssueMillis: Long? = null): IngestResult = db.withTransaction {
         val previous = readings.getLatest(sensorId)?.toDomain()
         val baseFlags = if (sample.simulated) setOf(ReadingFlag.SIMULATED) else emptySet()
         val candidate = Reading(
@@ -109,7 +110,8 @@ class ReadingsRepository(
 
         // Open an issue once the cold has lasted long enough to be worth recording.
         val v = violationNow
-        if (v != null && detector.shouldOpenIssue(v, stored.recordedAtMillis)) {
+        val opensIssue = v != null && (if (minIssueMillis != null) detector.shouldOpenIssue(v, stored.recordedAtMillis, minIssueMillis) else detector.shouldOpenIssue(v, stored.recordedAtMillis))
+        if (v != null && opensIssue) {
             val (issue, created) = linkOrOpenIssue(sensorId, v, stored.recordedAtMillis)
             if (created) issueOpened = issue
             violationNow = v.copy(issueId = issue.id)

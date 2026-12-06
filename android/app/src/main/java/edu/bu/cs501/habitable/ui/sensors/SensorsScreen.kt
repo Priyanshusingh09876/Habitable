@@ -143,10 +143,21 @@ fun SensorsScreen(viewModel: SensorsViewModel) {
                     )
                 },
                 footer = {
-                    HeroPill(if (state.simulated) "30 s" else "1 min", "interval")
+                    HeroPill(if (state.simulated) "30 s" else state.intervalLabel, "interval")
                     HeroPill("68 / 64°F", "legal limit")
                 },
             )
+
+            if (state.demoTiming) {
+                SurfaceCard(Modifier.testTag("banner_demo_timing")) {
+                    Text(
+                        "Demo timing is on: a heat issue opens after 2 minutes below the limit (the real rule is 2 hours). Turn it off in More → Bluetooth.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HabitableColors.HeatInk,
+                    )
+                }
+            }
 
             // Device card + controls
             SurfaceCard {
