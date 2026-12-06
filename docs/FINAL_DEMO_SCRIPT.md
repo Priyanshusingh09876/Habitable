@@ -15,13 +15,13 @@ More → **Start over**. Bluetooth and Location on. Thermometer next to the phon
 | 1:00 | Priyanshu | More → Bluetooth → **Find my thermometer** → tap it → 1 min → Sensors → **Start monitoring** | "We never connect to it; we decode its broadcast. The Bluetooth chip batches readings, so the phone wakes once per interval instead of every two seconds." |
 | 1:40 | Ankita | Issues → + → title "Radiator leaking" → Save | "Issues can be reported by hand too. The ViewModel talks to an interface, which is how we test it with a fake." |
 | 2:10 | Priyanshu | Home: real temperature next to the thermometer | "That's the real room temperature, recorded by a foreground service with the screen off." |
-| 2:30 | Priyanshu | More → Simulated → Sensors → **Replay cold night** → point at the watch → notification shade → Home | "A recorded cold night through the same pipeline: below 68 by day or 64 at night is shaded, the alert reaches the phone and the watch, and a heat issue opened by itself." |
-| 3:20 | Ankita | Open the No-heat issue → **Add photo** → picture → fingerprint and timeline | "The system camera, so no camera permission. SHA-256 is taken immediately; change one pixel and the fingerprint changes." |
-| 3:50 | Ankita | **Send notice** → email → back → **Request inspection** | "A dated letter citing 105 CMR 410.180; the steps can only go in the legal order." |
-| 4:20 | Ankita | **Export PDF** → scroll | "One packet for the inspector: the rule, chart, timeline and every photo's full fingerprint, drawn with Android's PdfDocument." |
+| 2:30 | Priyanshu | More → Simulated → Sensors → **Replay cold night** → point at the watch → in the notification tap **Add photo** | "A recorded cold night through the same pipeline: below 68 by day or 64 at night is shaded, the alert reaches the phone and the watch, and a heat issue opened by itself. The alert's Add photo button opens that issue and the camera in one tap." |
+| 3:20 | Ankita | Take the picture → tap the thumbnail → pinch to zoom → close | "The system camera, so no camera permission. SHA-256 is taken immediately; the full-screen viewer shows the full fingerprint, the same one that goes in the PDF." |
+| 3:50 | Ankita | **Send notice** → email → back → **"Did you send it?" → Yes** → **Request inspection** | "A dated letter citing 105 CMR 410.180. The app can't see the email app, so it asks before logging the step; the steps only go in the legal order." |
+| 4:20 | Ankita | **Export PDF** → scroll | "One packet for the inspector: the rule, chart, the outdoor temperature at the coldest moment, the timeline and every photo's full fingerprint, drawn with Android's PdfDocument." |
 | 4:50 | Priyanshu | More → sign in → PowerShell count → **Sync now** → count again → issues | "Only readings, issue summaries and fingerprints leave the phone. The server returns the ids it accepted, so syncing twice never duplicates." |
 | 5:40 | Priyanshu | Airplane mode on → Home → off | "Offline, weather comes from the Room cache with Retry." |
-| 6:00 | Both | Show the "Thermometer not heard" screenshot, then the test report | "If the thermometer goes quiet for 15 minutes the tenant is told. 161 automated tests across unit, integration, Compose UI and backend." |
+| 6:00 | Both | Show the "Thermometer not heard" screenshot, then the test report | "If the thermometer goes quiet for 15 minutes the tenant is told. 176 automated tests across unit, integration, Compose UI and backend." |
 | 6:30 | Both | — | "Thank you; happy to open any part of the code." |
 
 If anything fails: "We'll switch to our recording." Never debug live.
@@ -46,4 +46,7 @@ Paths start at `android/app/src/main/java/edu/bu/cs501/habitable/`.
 | Chart | `ui/components/TemperatureChart.kt`, `domain/usecase/BuildChartData.kt` | Canvas with an exact stepped limit (Vico drew it slanted); 800-point downsampling |
 | Sync and security | `data/repository/SyncRepository.kt`, `backend/src/routes/auth.js` | Token, 401 handling, idempotent ids; bcrypt; no secrets in the repo |
 | Tests | `test/.../ui/NewIssueViewModelTest.kt`, `androidTest/.../ui/ReportIssueFlowTest.kt`, `androidTest/.../data/WeatherRepositoryErrorTest.kt` | Fake repository; Compose end-to-end; forced errors |
+| Notification buttons | `service/ViolationAlert.kt`, `MainActivity.kt` (`onNewIntent`), `HabitableNavHost.kt` | Intent extras → type-safe `Route.IssueDetail(issueId, addPhoto)` |
+| Mold risk | `domain/rules/MoldRisk.kt`, `ReadingsRepository.checkMold()` | Every humidity reading ≥ 60 % for 24 h, no hour-long gap; tested |
+| CSV export | `domain/usecase/ReadingsCsv.kt` | Boston time, limit per row, RFC 4180 escaping; tested |
 | AI use | `docs/AI_USE.md` | Three design decisions plus drafted code; everything verified by running, tests and review |

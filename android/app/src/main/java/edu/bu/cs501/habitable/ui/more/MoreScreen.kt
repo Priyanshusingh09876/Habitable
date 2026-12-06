@@ -1,5 +1,7 @@
 package edu.bu.cs501.habitable.ui.more
 
+import androidx.compose.material.icons.filled.TableChart
+import android.content.Intent
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.RestartAlt
@@ -470,6 +472,25 @@ fun MoreScreen(viewModel: MoreViewModel, onEditApartment: () -> Unit, onStartOve
                 InfoRow(Icons.Filled.Info, HabitableColors.Navy, HabitableColors.Card, stringResource(R.string.more_about_body))
             }
 
+            OutlinedButton(
+                onClick = {
+                    viewModel.exportCsv { uri ->
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/csv"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_SUBJECT, "Habitable temperature readings")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(send, "Share readings"))
+                    }
+                },
+                enabled = !state.busy,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp).testTag("btn_export_csv"),
+            ) {
+                Icon(Icons.Filled.TableChart, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                Text("Export all readings (CSV)")
+            }
             OutlinedButton(
                 onClick = { viewModel.clearDemoData() },
                 shape = RoundedCornerShape(14.dp),

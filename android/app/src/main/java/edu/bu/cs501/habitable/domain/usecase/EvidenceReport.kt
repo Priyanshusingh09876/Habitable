@@ -97,7 +97,12 @@ object BuildEvidenceReport {
                 EvidenceReport.Row("Time below the legal limit", hoursLabel(belowMillis)),
                 EvidenceReport.Row("Lowest temperature", "${one(lowest.minTempF)}°F (limit ${lowest.requiredTempF}°F)"),
                 EvidenceReport.Row("Cold periods", "${cold.size}, first from ${at(cold.first().startedAtMillis)}"),
-            )
+            ) + listOfNotNull(outsideAtColdest(cold, readings, outdoor, nowMillis)?.let { (indoor, out) ->
+                EvidenceReport.Row(
+                    "Outside at the coldest reading",
+                    "${one(out.tempF)}°F outdoors while the apartment was ${one(indoor.tempF)}°F (${at(indoor.recordedAtMillis)}, Open-Meteo)",
+                )
+            })
         }
 
         // Chart window: around the cold periods, padded by two hours, at most a week.
@@ -147,6 +152,29 @@ object BuildEvidenceReport {
             dataNotes = dataNotes,
             disclaimer = EvidenceReport.DISCLAIMER,
         )
+    }
+
+    /** Outdoor weather counts only within this distance of the coldest indoor reading. */
+    const val OUTDOOR_MATCH_MILLIS = 90L * 60 * 1000
+
+    /**
+     * The coldest indoor reading inside a cold period, paired with the outdoor
+     * temperature nearest in time (within [OUTDOOR_MATCH_MILLIS]). Shows that the
+     * apartment was cold because it was not heated, while it was cold outside.
+     * Null when there is no reading in a period or no outdoor hour close enough.
+     */
+    fun outsideAtColdest(
+        cold: List<Violation>,
+        readings: List<Reading>,
+        outdoor: List<OutdoorReading>,
+        nowMillis: Long,
+    ): Pair<Reading, OutdoorReading>? {
+        val coldest = readings
+            .filter { r -> cold.any { r.recordedAtMillis >= it.startedAtMillis && r.recordedAtMillis <= (it.endedAtMillis ?: nowMillis) } }
+            .minByOrNull { it.tempF } ?: return null
+        val nearest = outdoor.minByOrNull { kotlin.math.abs(it.timeMillis - coldest.recordedAtMillis) } ?: return null
+        if (kotlin.math.abs(nearest.timeMillis - coldest.recordedAtMillis) > OUTDOOR_MATCH_MILLIS) return null
+        return coldest to nearest
     }
 
     /** "13 h 20 min", "45 min", "2 h". */
