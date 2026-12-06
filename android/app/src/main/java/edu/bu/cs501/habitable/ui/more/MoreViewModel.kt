@@ -49,6 +49,7 @@ class MoreViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoreUiState())
 
     fun setSimulated(simulated: Boolean) = viewModelScope.launch { settings.setSimulatedSensor(simulated) }
+    fun setDemoTiming(on: Boolean) = viewModelScope.launch { settings.setDemoTiming(on) }
     fun setReadingInterval(interval: SensorInterval) = viewModelScope.launch { settings.setReadingInterval(interval) }
     fun clearMessage() { message.value = null }
     fun showMessage(text: String) { message.value = text }

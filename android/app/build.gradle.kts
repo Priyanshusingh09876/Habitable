@@ -32,11 +32,11 @@ android {
 
         // Backend base URL. 10.0.2.2 is the emulator's alias for the host machine,
         // which is where `npm run dev` serves the API during development.
-        buildConfigField(
-            "String",
-            "BACKEND_BASE_URL",
-            "\"${localProp("habitable.backendUrl", "http://10.0.2.2:3000/")}\""
-        )
+        val backendUrl = localProp("habitable.backendUrl", "http://10.0.2.2:3000/")
+        buildConfigField("String", "BACKEND_BASE_URL", "\"$backendUrl\"")
+        // Plain HTTP is allowed only while the backend itself is plain HTTP (the laptop during
+        // development). Point habitable.backendUrl at the HTTPS deployment and cleartext is off.
+        manifestPlaceholders["usesCleartext"] = backendUrl.startsWith("http://").toString()
         buildConfigField("String", "OPEN_METEO_BASE_URL", "\"https://api.open-meteo.com/\"")
         buildConfigField("boolean", "SIMULATED_SENSOR_DEFAULT", localProp("habitable.simulatedSensor", "true"))
     }

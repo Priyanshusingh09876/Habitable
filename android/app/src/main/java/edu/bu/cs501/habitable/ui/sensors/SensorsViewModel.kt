@@ -88,7 +88,7 @@ class SensorsViewModel(
             weatherMismatchSpans = crossCheck.spans(list, outdoor).size,
         )
     }
-        .combine(settings.settings) { s, st -> s.copy(monitoring = st.monitoringEnabled, simulated = !st.usesBluetooth, sensorName = st.bleName, sensorAddress = st.bleAddress)
+        .combine(settings.settings) { s, st -> s.copy(monitoring = st.monitoringEnabled, simulated = !st.usesBluetooth, sensorName = st.bleName, sensorAddress = st.bleAddress, demoTiming = st.demoTiming, intervalLabel = st.readingInterval.label)
         }
         .combine(weather.status) { s, w -> s.copy(weather = w) }
         .combine(busy) { s, b -> s.copy(busy = b) }
@@ -137,6 +137,10 @@ data class SensorsUiState(
     val weatherMismatchSpans: Int = 0,
     val monitoring: Boolean = false,
     val simulated: Boolean = true,
+    /** Demo timing is on: issues open after 2 minutes instead of 2 hours. */
+    val demoTiming: Boolean = false,
+    /** The real thermometer's reading interval, e.g. "5 min". */
+    val intervalLabel: String = "5 min",
     /** The paired thermometer's name and address, shown in Bluetooth mode. */
     val sensorName: String? = null,
     val sensorAddress: String? = null,

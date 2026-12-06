@@ -1,5 +1,9 @@
 package edu.bu.cs501.habitable.service
 
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import edu.bu.cs501.habitable.domain.quality.SensorWatchdog
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -86,12 +90,33 @@ class SensorForegroundService : LifecycleService() {
         container.settings.setSensorError(null)
         container.settings.setMonitoring(true)
 
+        // K2: in Bluetooth mode, warn once if the thermometer goes quiet (out of range, battery, fridge).
+        val interval = settings.readingInterval.millis
+        var lastReadingAt = System.currentTimeMillis()
+        var lostAlerted = false
+        val watchdog = if (bluetooth) lifecycleScope.launch {
+            while (isActive) {
+                delay(WATCHDOG_CHECK_MILLIS)
+                val now = System.currentTimeMillis()
+                if (SensorWatchdog.shouldAlert(lastReadingAt, now, interval, lostAlerted)) {
+                    lostAlerted = true
+                    SensorLostAlert.post(this@SensorForegroundService, SensorWatchdog.silentMinutes(lastReadingAt, now))
+                }
+            }
+        } else null
+
         source.samples()
+            .onCompletion { watchdog?.cancel() }
             .catch { e ->
                 Log.e(TAG, "Sensor stream failed: ${e.message}")
                 fail(container, e.message ?: "The sensor stopped unexpectedly.")
             }
             .collect { sample ->
+                lastReadingAt = System.currentTimeMillis()
+                if (lostAlerted) {
+                    lostAlerted = false
+                    SensorLostAlert.cancel(this@SensorForegroundService)
+                }
                 val result = container.readings.ingest(sensorId, sample)
                 val limit = HeatRules.requiredMinimumF(sample.recordedAtMillis)
                 updateNotification(buildMonitoringNotification(sample.tempF, limit))
@@ -183,6 +208,7 @@ class SensorForegroundService : LifecycleService() {
     override fun onDestroy() {
         job?.cancel()
         job = null
+        SensorLostAlert.cancel(this)
         // Not lifecycleScope: super.onDestroy() cancels it before the DataStore write
         // finishes, which left "monitoring" stuck on and the Stop button never went away.
         val settings = HabitableApp.container(this).settings
@@ -191,6 +217,9 @@ class SensorForegroundService : LifecycleService() {
     }
 
     companion object {
+        /** How often the silence check runs. */
+        private const val WATCHDOG_CHECK_MILLIS = 60_000L
+
         private const val TAG = "SensorService"
         const val ACTION_STOP = "edu.bu.cs501.habitable.STOP_MONITORING"
         const val NOTIF_ID = 1001

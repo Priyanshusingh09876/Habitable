@@ -1,5 +1,7 @@
 package edu.bu.cs501.habitable.ui.more
 
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -346,6 +348,31 @@ fun MoreScreen(viewModel: MoreViewModel, onEditApartment: () -> Unit, onStartOve
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val demoTiming = state.settings?.demoTiming == true
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                                value = demoTiming,
+                                role = Role.Switch,
+                                onValueChange = { on ->
+                                    viewModel.setDemoTiming(on)
+                                    SensorForegroundService.stop(context) // the running scan keeps its old rule
+                                },
+                            ).testTag("switch_demo_timing"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Demo timing", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Open the heat issue after 2 minutes below the limit instead of 2 hours. For testing and demos only; " +
+                                        "the Sensors screen says when it is on. Changing it stops monitoring.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(checked = demoTiming, onCheckedChange = null)
+                        }
                     }
                 }
             }

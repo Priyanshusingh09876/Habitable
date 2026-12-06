@@ -33,6 +33,7 @@ class SettingsRepository(private val context: Context) {
         val BLE_NAME = stringPreferencesKey("ble_name")
         val SENSOR_ERROR = stringPreferencesKey("sensor_error")
         val READING_INTERVAL_MIN = intPreferencesKey("reading_interval_min")
+        val DEMO_TIMING = booleanPreferencesKey("demo_timing")
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
         val USER_EMAIL = stringPreferencesKey("user_email")
         val LAST_SYNC = longPreferencesKey("last_sync_millis")
@@ -47,6 +48,7 @@ class SettingsRepository(private val context: Context) {
             bleName = p[Keys.BLE_NAME],
             sensorError = p[Keys.SENSOR_ERROR],
             readingInterval = SensorInterval.fromMinutes(p[Keys.READING_INTERVAL_MIN]),
+            demoTiming = p[Keys.DEMO_TIMING] ?: false,
             authToken = p[Keys.AUTH_TOKEN],
             userEmail = p[Keys.USER_EMAIL],
             lastSyncMillis = p[Keys.LAST_SYNC],
@@ -66,6 +68,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSensorError(message: String?) = context.dataStore.edit {
         if (message == null) it.remove(Keys.SENSOR_ERROR) else it[Keys.SENSOR_ERROR] = message
     }
+    suspend fun setDemoTiming(on: Boolean) = context.dataStore.edit { it[Keys.DEMO_TIMING] = on }
+
     suspend fun setReadingInterval(interval: SensorInterval) = context.dataStore.edit { it[Keys.READING_INTERVAL_MIN] = interval.minutes }
 
     suspend fun setAuth(token: String?, email: String?) = context.dataStore.edit {
@@ -86,6 +90,8 @@ data class Settings(
     val bleName: String? = null,
     val sensorError: String? = null,
     val readingInterval: SensorInterval = SensorInterval.DEFAULT,
+    /** Demo only: open the heat issue after 2 minutes below the limit instead of 2 hours. */
+    val demoTiming: Boolean = false,
     val authToken: String?,
     val userEmail: String?,
     val lastSyncMillis: Long?,

@@ -135,7 +135,7 @@ class ViolationDetector(
      * An issue should be opened automatically once a violation has lasted at
      * least [minDurationMillis] and no issue is linked yet.
      */
-    fun shouldOpenIssue(violation: Violation, nowMillis: Long): Boolean =
+    fun shouldOpenIssue(violation: Violation, nowMillis: Long, minDurationMillis: Long = this.minDurationMillis): Boolean =
         violation.issueId == null &&
             violation.kind == ViolationKind.BELOW_MINIMUM &&
             violation.durationMillis(nowMillis) >= minDurationMillis
@@ -155,6 +155,13 @@ class ViolationDetector(
     companion object {
         /** Two hours, as agreed in the proposal's acceptance criteria for US-5. */
         const val DEFAULT_MIN_DURATION_MILLIS: Long = 2 * 60 * 60 * 1000L
+
+        /**
+         * Demo timing (More → Bluetooth): two minutes, so a cold test (e.g. the thermometer in a
+         * fridge) shows the automatic issue without waiting two hours. Off by default and shown on
+         * the Sensors screen whenever it is on.
+         */
+        const val DEMO_MIN_DURATION_MILLIS: Long = 2 * 60 * 1000L
 
         /** Same 30 minutes that DataQualityChecker flags as GAP_BEFORE (10-minute sampling x 3). */
         const val DEFAULT_MAX_GAP_MILLIS: Long = 30 * 60 * 1000L

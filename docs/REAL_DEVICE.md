@@ -39,7 +39,7 @@ stores the phone's position. Simulated mode asks for neither permission.
 | Bluetooth or Location switched off | Start is refused with a message saying what to turn on |
 | Permission denied | Message explains which permission and where to allow it |
 | Bluetooth switched off while recording | Monitoring stops; Sensors shows why |
-| Thermometer out of range or phone off | No readings are stored. The next reading is flagged `GAP_BEFORE`, and an open cold period ends at the last real reading, so unmeasured time is never counted |
+| Thermometer out of range or phone off | No readings are stored. After 15 minutes of silence (25 at the 10-minute interval) a **"Thermometer not heard"** notification is posted once; it disappears when readings resume. The next reading is flagged `GAP_BEFORE`, and an open cold period ends at the last real reading, so unmeasured time is never counted |
 | Android restarts the service | It resumes with the paired thermometer (START_STICKY) |
 
 ### Battery

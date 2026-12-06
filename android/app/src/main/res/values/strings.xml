@@ -95,7 +95,7 @@
     <string name="more_last_sync">Last sync: %1$s</string>
     <string name="more_never_synced">Never synced</string>
     <string name="more_privacy">Privacy</string>
-    <string name="more_privacy_body">Photos and your address stay on this phone. Only temperature readings and photo hashes are sent to our server, over HTTPS, and only when you sign in. Habitable is a documentation tool, not legal advice.</string>
+    <string name="more_privacy_body">Photos and your address stay on this phone. Only temperature readings, issue summaries (never the description) and photo fingerprints are sent to our server, and only after you sign in. A deployed server is reached over HTTPS; the development server on a laptop uses plain HTTP. Habitable is a documentation tool, not legal advice.</string>
     <string name="more_about">About</string>
     <string name="more_about_body">Habitable · CS 501, Boston University · Ankita Patra and Priyanshu Singh</string>
     <string name="more_clear_demo">Clear demo data</string>
@@ -110,6 +110,8 @@
     <string name="notif_reminder_channel_desc">Reminds you when an issue has been waiting on the same step for a while.</string>
     <string name="notif_violation_title">No heat detected · living room</string>
     <string name="notif_violation_text">%1$.1f°F recorded. Habitable opened an issue for you.</string>
+    <string name="notif_sensor_lost_title">Thermometer not heard</string>
+    <string name="notif_sensor_lost_text">No reading for %1$d minutes. Check that the thermometer is near the phone and Bluetooth is on. Unmeasured time is never counted as cold.</string>
 
     <!-- Misc -->
     <string name="error_generic">Something went wrong. Please try again.</string>
