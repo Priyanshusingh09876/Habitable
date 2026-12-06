@@ -5,6 +5,7 @@ import edu.bu.cs501.habitable.domain.model.Apartment
 import edu.bu.cs501.habitable.domain.model.Issue
 import edu.bu.cs501.habitable.domain.model.IssueCategory
 import edu.bu.cs501.habitable.domain.model.IssueStatus
+import edu.bu.cs501.habitable.domain.model.OutdoorReading
 import edu.bu.cs501.habitable.domain.model.Photo
 import edu.bu.cs501.habitable.domain.model.Reading
 import edu.bu.cs501.habitable.domain.model.ReadingFlag
@@ -126,5 +127,33 @@ class EvidenceReportTest {
         assertThat(BuildEvidenceReport.hoursLabel(2 * h)).isEqualTo("2 h")
         assertThat(BuildEvidenceReport.hoursLabel(13 * h + 20 * 60_000L)).isEqualTo("13 h 20 min")
         assertThat(BuildEvidenceReport.hoursLabel(-5L)).isEqualTo("0 min")
+    }
+
+    // ---- outdoor context (final release) ----
+
+    @Test fun `summary pairs the coldest indoor reading with the nearest outdoor hour`() {
+        val coldestAt = tenAm - 6 * h
+        val list = listOf(reading(coldestAt - h, 62.0), reading(coldestAt, 58.4), reading(coldestAt + h, 61.0))
+        val outdoor = listOf(OutdoorReading(coldestAt - 3 * h, 25.0), OutdoorReading(coldestAt + 30 * 60_000L, 21.3))
+        val r = BuildEvidenceReport(issue, apartment, emptyList(), listOf(night, morning), emptyList(), list, outdoor, tenAm)
+        val row = r.summary.single { it.label == "Outside at the coldest reading" }
+        assertThat(row.value).isEqualTo("21.3°F outdoors while the apartment was 58.4°F (Nov 10, 2026 4:00 AM, Open-Meteo)")
+    }
+
+    @Test fun `no outdoor row when the nearest outdoor hour is too far away`() {
+        val coldestAt = tenAm - 6 * h
+        val list = listOf(reading(coldestAt, 58.4))
+        val farOutdoor = listOf(OutdoorReading(coldestAt + BuildEvidenceReport.OUTDOOR_MATCH_MILLIS + 1, 21.3))
+        val r = BuildEvidenceReport(issue, apartment, emptyList(), listOf(night, morning), emptyList(), list, farOutdoor, tenAm)
+        assertThat(r.summary.map { it.label }).doesNotContain("Outside at the coldest reading")
+    }
+
+    @Test fun `readings outside every cold period are not used for the outdoor row`() {
+        val warmButLowest = reading(tenAm - 11 * h, 40.0) // before the first cold period
+        val pair = BuildEvidenceReport.outsideAtColdest(
+            listOf(night), listOf(warmButLowest, reading(tenAm - 5 * h, 60.0)),
+            listOf(OutdoorReading(tenAm - 5 * h, 20.0), OutdoorReading(tenAm - 11 * h, 10.0)), tenAm,
+        )
+        assertThat(pair!!.first.tempF).isEqualTo(60.0)
     }
 }

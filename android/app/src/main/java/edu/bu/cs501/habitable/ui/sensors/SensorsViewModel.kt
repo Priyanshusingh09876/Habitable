@@ -39,7 +39,7 @@ class SensorsViewModel(
     private val settings: SettingsRepository,
     private val clock: () -> Long = System::currentTimeMillis,
     /** Posts the "no heat" notification; the factory wires it to ViolationAlert so the ViewModel holds no Context. */
-    private val onIssueOpened: (tempF: Double) -> Unit = {},
+    private val onIssueOpened: (tempF: Double, issueId: Long?) -> Unit = { _, _ -> },
 ) : ViewModel() {
 
     private val crossCheck = WeatherCrossCheck()
@@ -111,7 +111,7 @@ class SensorsViewModel(
             val apt = apartments.getApartment() ?: run { message.value = "Set up your apartment first"; return@launch }
             val id = apartments.ensureSensor(apt.id, SimulatedSensorSource.ADDRESS, "Simulated thermometer")
             val summary = readings.replayColdNight(id, clock())
-            summary.alertTempF?.let(onIssueOpened)
+            summary.alertTempF?.let { onIssueOpened(it, summary.alertIssueId) }
             now.value = clock()
             message.value = "Replayed ${summary.samples} readings" + if (summary.issuesOpened > 0) " · opened ${summary.issuesOpened} issue" else ""
             weather.refresh(apt.id, apt.latitude, apt.longitude)

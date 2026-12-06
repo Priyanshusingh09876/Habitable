@@ -120,7 +120,8 @@ class SensorForegroundService : LifecycleService() {
                 val result = container.readings.ingest(sensorId, sample)
                 val limit = HeatRules.requiredMinimumF(sample.recordedAtMillis)
                 updateNotification(buildMonitoringNotification(sample.tempF, limit))
-                result.issueOpened?.let { postViolationNotification(sample.tempF) }
+                result.issueOpened?.let { postViolationNotification(sample.tempF, it.id) }
+                result.moldIssueOpened?.let { MoldAlert.post(this@SensorForegroundService, sample.humidityPct ?: 0.0, it.id) }
             }
     }
 
@@ -203,7 +204,7 @@ class SensorForegroundService : LifecycleService() {
             .build()
     }
 
-    private fun postViolationNotification(tempF: Double) = ViolationAlert.post(this, tempF)
+    private fun postViolationNotification(tempF: Double, issueId: Long) = ViolationAlert.post(this, tempF, issueId)
 
     override fun onDestroy() {
         job?.cancel()

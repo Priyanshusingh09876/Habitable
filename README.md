@@ -28,7 +28,9 @@ Everything below runs end to end on a real phone (with the Govee H5075 thermomet
 4. **Chart:** our own Compose Canvas: indoor line, the **stepped legal limit**, shading below it, and the **Open-Meteo** outdoor line; long histories thinned to 800 points without hiding a dip. Loading, fresh, cached and failed weather states.
 5. **Issues:** report by hand or automatically; search; timeline; **photos fingerprinted with SHA-256** at capture (system camera, no camera permission); dated **notice letter** citing 105 CMR 410.180; legal steps Notice → Inspection → Certified → Resolved; **PDF evidence packet**; daily reminders.
 6. **Sync:** sign in, **Sync now** (also every 6 h with WorkManager); only readings, issue summaries and photo fingerprints leave the phone. **Log out** with confirmation.
-7. **Accessibility and layout:** headings and descriptions for TalkBack, 48 dp targets, text scaling, buttons that grow with their text, a 720 dp column on tablets and in landscape.
+7. **Alerts that lead to evidence:** the "No heat" and **mold-risk** notifications have **Open issue** and **Add photo** buttons (the camera opens straight away), also on a paired watch. A **mold-risk issue** opens automatically after 24 hours of humidity at or above 60 %.
+8. **Evidence polish:** tap a photo for a **full-screen viewer** (pinch to zoom, full SHA-256); the notice step is logged only after **"Did you send it?"**; the PDF names the **outdoor temperature at the coldest reading**; **Export all readings (CSV)** from More.
+9. **Accessibility and layout:** headings and descriptions for TalkBack, 48 dp targets, text scaling, buttons that grow with their text, a 720 dp column on tablets and in landscape.
 
 Screens and the data path are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -108,7 +110,7 @@ Endpoints: `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /read
 # Everything at once (Windows): unit, on-device (emulator open) and backend
 .\run-all-tests.ps1
 
-# Android unit tests (JVM, 125) — rules, violation detector, data quality, text limits, view models with fakes, PDF content, chart data, decoders
+# Android unit tests (JVM, 140) — rules, violation detector, data quality, text limits, view models with fakes, PDF content, chart data, decoders
 cd android && ./gradlew testDebugUnitTest
 
 # Android on-device tests (23) — Room pipeline, photos, forced weather errors, Compose UI flows (needs an emulator/device)
@@ -151,7 +153,7 @@ Full description, data model and the end-to-end data path: [docs/ARCHITECTURE.md
 - [docs/REAL_DEVICE.md](docs/REAL_DEVICE.md) — running on a phone with the Govee thermometer; deploying the backend
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) — screen reader, large text and adaptive layout: what is built and how we check it
 - [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) (PDF: [FINAL_REPORT.pdf](docs/FINAL_REPORT.pdf)) — final report: architecture, testing, security, accessibility, AI use
-- [docs/TESTING.md](docs/TESTING.md) — test plan and results (161 automated + 24 manual)
+- [docs/TESTING.md](docs/TESTING.md) — test plan and results (176 automated + 28 manual)
 - [docs/BACKLOG.md](docs/BACKLOG.md) — user stories, acceptance criteria, owners, sprint status
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, data model, data flow, accessibility and privacy notes
 - [docs/WORKING_AGREEMENT.md](docs/WORKING_AGREEMENT.md) — roles, scrum-master rotation, branching and review rules

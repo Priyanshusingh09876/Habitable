@@ -1,5 +1,6 @@
 package edu.bu.cs501.habitable.data.repository
 
+import edu.bu.cs501.habitable.domain.rules.MoldRisk
 import androidx.room.withTransaction
 import edu.bu.cs501.habitable.data.local.HabitableDatabase
 import edu.bu.cs501.habitable.data.local.toDomain
@@ -60,6 +61,9 @@ class ReadingsRepository(
 
     fun observeCount(sensorId: Long): Flow<Int> = readings.observeCount(sensorId)
 
+    /** Every stored reading, oldest first (CSV export). */
+    suspend fun allReadings(): List<Reading> = readings.getAll().map { it.toDomain() }
+
     // ----------------------------------------------------------------- ingest
 
     /**
@@ -118,7 +122,49 @@ class ReadingsRepository(
             violations.update(violationNow.toEntity())
         }
 
-        IngestResult(reading = stored, openViolation = violationNow, issueOpened = issueOpened)
+        IngestResult(
+            reading = stored,
+            openViolation = violationNow,
+            issueOpened = issueOpened,
+            moldIssueOpened = checkMold(sensorId, stored),
+        )
+    }
+
+    /**
+     * Mold risk: after 24 hours of humidity at or above 60 % (MoldRisk), open one
+     * automatic mold issue. Checked only when the new reading is itself humid.
+     */
+    private suspend fun checkMold(sensorId: Long, stored: Reading): Issue? {
+        val humidity = stored.humidityPct ?: return null
+        if (humidity < MoldRisk.THRESHOLD_PCT) return null
+        val now = stored.recordedAtMillis
+        val day = readings.getBetween(sensorId, now - MoldRisk.WINDOW_MILLIS, now).map { it.toDomain() }
+        if (!MoldRisk.atRisk(day, now)) return null
+        val alreadyOpen = issues.getOpen().map { it.toDomain() }.any { it.category == IssueCategory.MOLD && it.openedAutomatically }
+        if (alreadyOpen) return null
+        val sensor = sensors.getById(sensorId) ?: sensors.getFirst()
+        val room = sensor?.room ?: "Living room"
+        val issue = Issue(
+            apartmentId = sensor?.apartmentId ?: 0L,
+            category = IssueCategory.MOLD,
+            title = "Mold risk · ${room.lowercase()}",
+            description = "Humidity stayed at or above ${MoldRisk.THRESHOLD_PCT.toInt()}% for 24 hours (now ${fmt(humidity)}%). " +
+                "Long periods of high humidity let mold grow; ventilate, and photograph any spots.",
+            status = IssueStatus.OPEN,
+            openedAtMillis = now,
+            closedAtMillis = null,
+            openedAutomatically = true,
+        )
+        val id = issues.insert(issue.toEntity())
+        timeline.insert(
+            TimelineEvent(
+                issueId = id,
+                type = TimelineEventType.NOTE,
+                occurredAtMillis = now,
+                note = "Humidity at or above ${MoldRisk.THRESHOLD_PCT.toInt()}% for 24 hours (opened automatically from readings)",
+            ).toEntity()
+        )
+        return issue.copy(id = id)
     }
 
     private suspend fun closeViolation(v: Violation, note: String = "Temperature back above ${v.requiredTempF}°F") {
@@ -192,16 +238,18 @@ class ReadingsRepository(
         val samples = SimulatedSensorSource.coldNight(start)
         var opened = 0
         var alertTempF: Double? = null
+        var alertIssueId: Long? = null
         var last: IngestResult? = null
         for (s in samples) {
             val r = ingest(sensorId, s)
             if (r.issueOpened != null) {
                 opened++
                 alertTempF = r.reading.tempF
+                alertIssueId = r.issueOpened.id
             }
             last = r
         }
-        return ReplaySummary(samples = samples.size, issuesOpened = opened, lastReading = last?.reading, alertTempF = alertTempF)
+        return ReplaySummary(samples = samples.size, issuesOpened = opened, lastReading = last?.reading, alertTempF = alertTempF, alertIssueId = alertIssueId)
     }
 
     /** Demo-only reset so a presentation can start from a clean slate. */
@@ -231,6 +279,8 @@ data class IngestResult(
     val reading: Reading,
     val openViolation: Violation?,
     val issueOpened: Issue?,
+    /** A mold-risk issue opened by this reading (MoldRisk), or null. */
+    val moldIssueOpened: Issue? = null,
 )
 
 data class ReplaySummary(
@@ -239,4 +289,6 @@ data class ReplaySummary(
     val lastReading: Reading?,
     /** Temperature of the reading that opened a new issue, so the caller can alert. Null if none opened. */
     val alertTempF: Double? = null,
+    /** The issue that reading opened, for the notification's buttons. */
+    val alertIssueId: Long? = null,
 )

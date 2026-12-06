@@ -1,5 +1,8 @@
 package edu.bu.cs501.habitable.ui.more
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import edu.bu.cs501.habitable.domain.usecase.ReadingsCsv
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import edu.bu.cs501.habitable.data.repository.ApartmentRepository
@@ -52,6 +55,26 @@ class MoreViewModel(
     fun setDemoTiming(on: Boolean) = viewModelScope.launch { settings.setDemoTiming(on) }
     fun setReadingInterval(interval: SensorInterval) = viewModelScope.launch { settings.setReadingInterval(interval) }
     fun clearMessage() { message.value = null }
+
+    /** Writes every reading to a CSV file and hands it to [onReady] for the share sheet. */
+    fun exportCsv(onReady: (android.net.Uri) -> Unit) = viewModelScope.launch {
+        if (busy.value) return@launch
+        busy.value = true
+        try {
+            val all = readings.allReadings()
+            if (all.isEmpty()) {
+                message.value = "No readings to export yet"
+                return@launch
+            }
+            val file = photos.exportFile("Habitable_readings.csv")
+            withContext(Dispatchers.IO) { file.writeText(ReadingsCsv.build(all)) }
+            onReady(photos.uriFor(file))
+        } catch (e: Exception) {
+            message.value = "Could not export the readings: ${e.message ?: "unknown error"}"
+        } finally {
+            busy.value = false
+        }
+    }
     fun showMessage(text: String) { message.value = text }
 
     /** Looks for thermometers nearby for up to [SCAN_SECONDS] seconds. Call after the permissions are granted. */

@@ -71,6 +71,10 @@ interface ReadingDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(reading: ReadingEntity): Long
 
+    /** Every reading, oldest first: for the CSV export. */
+    @Query("SELECT * FROM temperature_readings ORDER BY recorded_at")
+    suspend fun getAll(): List<ReadingEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(readings: List<ReadingEntity>): List<Long>
 

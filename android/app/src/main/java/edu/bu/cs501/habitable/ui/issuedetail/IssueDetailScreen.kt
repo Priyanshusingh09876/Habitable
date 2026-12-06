@@ -1,5 +1,6 @@
 package edu.bu.cs501.habitable.ui.issuedetail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import edu.bu.cs501.habitable.domain.text.TextInput
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -131,7 +132,12 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IssueDetailScreen(viewModel: IssueDetailViewModel, onBack: () -> Unit) {
+fun IssueDetailScreen(
+    viewModel: IssueDetailViewModel,
+    onBack: () -> Unit,
+    /** True when opened from the "Add photo" button on the No-heat notification: the camera opens once. */
+    openCameraOnStart: Boolean = false,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // rememberSaveable so a half-typed note survives rotation.
@@ -181,6 +187,39 @@ fun IssueDetailScreen(viewModel: IssueDetailViewModel, onBack: () -> Unit) {
             pendingPhotoPath = null
             Toast.makeText(context, "No camera app was found on this device", Toast.LENGTH_LONG).show()
         }
+    }
+    // From the notification's "Add photo" action: open the camera once, not again after rotation.
+    var cameraOpenedFromAlert by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openCameraOnStart, state) {
+        if (openCameraOnStart && !cameraOpenedFromAlert && state is IssueDetailUiState.Loaded) {
+            cameraOpenedFromAlert = true
+            takePhoto()
+        }
+    }
+
+    // Full-screen photo viewer (K7).
+    var viewingPhotoId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // "Did you send it?" (K5): the email app cannot tell us whether Send was pressed, so the step
+    // is logged only after the tenant confirms on return.
+    var askedIfSent by rememberSaveable { mutableStateOf(false) }
+    val emailLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        askedIfSent = true
+    }
+    if (askedIfSent) {
+        AlertDialog(
+            onDismissRequest = { askedIfSent = false },
+            title = { Text("Did you send it?") },
+            text = { Text("Habitable can't see your email app. Log this step only if you pressed Send.") },
+            confirmButton = {
+                TextButton(onClick = { askedIfSent = false; viewModel.advance() }, modifier = Modifier.testTag("btn_notice_sent")) {
+                    Text("Yes, I sent it", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askedIfSent = false }, modifier = Modifier.testTag("btn_notice_not_sent")) { Text("Not yet") }
+            },
+        )
     }
 
     if (showInspection) {
@@ -329,9 +368,14 @@ fun IssueDetailScreen(viewModel: IssueDetailViewModel, onBack: () -> Unit) {
                                     NextAction.MARK_CERTIFIED -> showCertified = true
                                     else -> {
                                         // Notice and reminder steps open the tenant's email app with the letter filled in.
-                                        // The tenant reviews it and presses Send; the app only logs the step.
-                                        viewModel.letterFor(s)?.let { openEmail(context, it) }
-                                        viewModel.advance()
+                                        // The step is logged only after "Did you send it?" on return.
+                                        viewModel.letterFor(s)?.let { notice ->
+                                            try {
+                                                emailLauncher.launch(emailIntent(notice))
+                                            } catch (e: ActivityNotFoundException) {
+                                                emailLauncher.launch(Intent.createChooser(shareNoticeIntent(notice), "Send notice"))
+                                            }
+                                        }
                                     }
                                 }
                             },
@@ -380,7 +424,12 @@ fun IssueDetailScreen(viewModel: IssueDetailViewModel, onBack: () -> Unit) {
                             Modifier.horizontalScroll(rememberScrollState()).testTag("photo_row"),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            s.photos.forEach { photo -> PhotoThumb(photo, viewModel.photoFile(photo)) }
+                            s.photos.forEach { photo ->
+                                PhotoThumb(photo, viewModel.photoFile(photo), onOpen = { viewingPhotoId = photo.id })
+                            }
+                        }
+                        s.photos.firstOrNull { it.id == viewingPhotoId }?.let { photo ->
+                            PhotoViewer(photo, viewModel.photoFile(photo), timeOf(photo.takenAtMillis), onClose = { viewingPhotoId = null })
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -456,7 +505,7 @@ fun IssueDetailScreen(viewModel: IssueDetailViewModel, onBack: () -> Unit) {
 
 /** A photo's thumbnail with when it was taken, the start of its fingerprint and whether the server has it. */
 @Composable
-private fun PhotoThumb(photo: Photo, file: File) {
+private fun PhotoThumb(photo: Photo, file: File, onOpen: () -> Unit) {
     // Decoded off the main thread, small enough for a thumbnail.
     val bitmap by produceState<ImageBitmap?>(initialValue = null, photo.id) {
         value = withContext(Dispatchers.IO) { PhotoStore.decodeScaled(file, 360)?.asImageBitmap() }
@@ -466,6 +515,7 @@ private fun PhotoThumb(photo: Photo, file: File) {
             Modifier
                 .size(width = 132.dp, height = 100.dp)
                 .clip(RoundedCornerShape(12.dp))
+                .clickable(onClickLabel = "Open photo full screen", onClick = onOpen)
                 .background(HabitableColors.Card),
             contentAlignment = Alignment.Center,
         ) {
@@ -612,24 +662,19 @@ private fun CertifiedDialog(
     )
 }
 
-/** Opens an email app with the letter pre-filled; falls back to the share sheet if none is installed. */
-private fun openEmail(context: Context, notice: NoticeTemplate.Notice) {
-    val email = Intent(Intent.ACTION_SENDTO).apply {
-        data = Uri.parse("mailto:")
-        if (notice.to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(notice.to))
-        putExtra(Intent.EXTRA_SUBJECT, notice.subject)
-        putExtra(Intent.EXTRA_TEXT, notice.body)
-    }
-    try {
-        context.startActivity(email)
-    } catch (e: ActivityNotFoundException) {
-        val share = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, notice.subject)
-            putExtra(Intent.EXTRA_TEXT, "To: ${notice.to}\n\n${notice.body}")
-        }
-        context.startActivity(Intent.createChooser(share, "Send notice"))
-    }
+/** The tenant's email app with the letter pre-filled. */
+private fun emailIntent(notice: NoticeTemplate.Notice): Intent = Intent(Intent.ACTION_SENDTO).apply {
+    data = Uri.parse("mailto:")
+    if (notice.to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(notice.to))
+    putExtra(Intent.EXTRA_SUBJECT, notice.subject)
+    putExtra(Intent.EXTRA_TEXT, notice.body)
+}
+
+/** Fallback when no email app is installed: the share sheet with the same letter. */
+private fun shareNoticeIntent(notice: NoticeTemplate.Notice): Intent = Intent(Intent.ACTION_SEND).apply {
+    type = "text/plain"
+    putExtra(Intent.EXTRA_SUBJECT, notice.subject)
+    putExtra(Intent.EXTRA_TEXT, "To: ${notice.to}\n\n${notice.body}")
 }
 
 @Composable

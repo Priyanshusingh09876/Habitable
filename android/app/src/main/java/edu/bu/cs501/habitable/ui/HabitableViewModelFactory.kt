@@ -30,8 +30,8 @@ class HabitableViewModelFactory(
         modelClass.isAssignableFrom(SensorsViewModel::class.java) ->
             SensorsViewModel(
                 container.apartments, container.readings, container.weather, container.settings,
-                onIssueOpened = { tempF ->
-                    extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]?.let { ViolationAlert.post(it, tempF) }
+                onIssueOpened = { tempF, issueId ->
+                    extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]?.let { ViolationAlert.post(it, tempF, issueId) }
                 },
             )
         modelClass.isAssignableFrom(IssuesViewModel::class.java) ->

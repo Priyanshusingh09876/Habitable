@@ -1,27 +1,27 @@
 # Test plan and results
 
-**161 automated tests** across the whole test pyramid, plus 24 manual test cases.
+**176 automated tests** across the whole test pyramid, plus 28 manual test cases.
 Run on: Windows 11, Android Studio, Node 22; devices in §5. Last full run: November 8, 2026 (117 tests); the 39 added on November 18 are run with `run-all-tests.ps1` before Update 2.
 
 | Level of the pyramid | What we test there | Tests |
 | --- | --- | --- |
-| Unit (many, fast, no Android) | Rules, limits, boundaries, and view models with a **fake repository** injected through an interface | 125 |
+| Unit (many, fast, no Android) | Rules, limits, boundaries, and view models with a **fake repository** injected through an interface | 140 |
 | Integration (on the emulator) | Real Room database; **forced errors** from a fake weather service (offline, server error, empty answer) | 15 |
 | UI / end to end (on the emulator) | Real screens, view models and database: one complete task each, found by test tag or visible text | 8 |
 | Backend | The sync API | 13 |
 
 | Suite | Tests | How to run | Report |
 | --- | --- | --- | --- |
-| Android unit tests (JVM) | 125 | `cd android` → `.\gradlew testDebugUnitTest` | `android/app/build/reports/tests/testDebugUnitTest/index.html` |
+| Android unit tests (JVM) | 140 | `cd android` → `.\gradlew testDebugUnitTest` | `android/app/build/reports/tests/testDebugUnitTest/index.html` |
 | Android instrumented + Compose UI (emulator) | 23 | `cd android` → `.\gradlew connectedDebugAndroidTest` | `android/app/build/reports/androidTests/connected/debug/index.html` |
 | Backend API | 13 | `cd backend` → `npm test` | Terminal output (`# pass 13`) |
-| **Total** | **161** | | |
+| **Total** | **176** | | |
 
 CI (`.github/workflows/ci.yml`) runs the backend tests and the Android build + unit tests on every push to `main`.
 
 ---
 
-## 1. Android unit tests — 125
+## 1. Android unit tests — 140
 
 Pure Kotlin, no emulator needed. They cover the logic a tenant's PDF depends on.
 
@@ -186,7 +186,7 @@ Pure Kotlin, no emulator needed. They cover the logic a tenant's PDF depends on.
 | U82 | sending a reminder letter restarts the clock for a certified issue | No nagging the day after the tenant acted |
 | U83 | open, resolved and issues without the step event are left alone | No reminders for issues that are not waiting on anyone |
 
-### EvidenceReportTest — 7 · what the PDF packet says (Ankita)
+### EvidenceReportTest — 10 · what the PDF packet says (Ankita)
 
 | # | Test | What it proves |
 | --- | --- | --- |
@@ -251,6 +251,36 @@ The view model depends on the small `IssueWriter` interface, so the test injects
 | U123 | alert boundary: one millisecond before vs. exactly at the threshold | Exact boundary |
 | U124 | alerts only once per silence | No repeated buzzing all night |
 | U125 | silent minutes round down and are never negative | The notification text is right |
+
+### EvidenceReportTest (added) — outdoor context in the PDF
+
+| # | Test | What it proves |
+| --- | --- | --- |
+| U126 | the coldest indoor reading is paired with the nearest outdoor hour | "21.3°F outdoors while the apartment was 58.4°F" |
+| U127 | no outdoor row when the nearest outdoor hour is more than 90 minutes away | The PDF never pairs unrelated times |
+| U128 | readings outside every cold period are ignored | Only cold-period readings count |
+
+### MoldRiskTest — 6 · when humidity becomes a mold risk
+
+| # | Test | What it proves |
+| --- | --- | --- |
+| U129 | humid all day is a risk | The rule fires |
+| U130 | exactly 60 % is a risk, 59.9 % is not | Exact boundary |
+| U131 | one dry reading breaks the run | A short dry spell resets it |
+| U132 | less than a day of readings is not enough | Needs a full 24 hours |
+| U133 | a gap longer than an hour means we do not know | No alarm from missing data |
+| U134 | no humidity readings is never a risk | Sensors without humidity are safe |
+
+### ReadingsCsvTest — 6 · the readings export
+
+| # | Test | What it proves |
+| --- | --- | --- |
+| U135 | header and one row per reading, oldest first, Boston time, the legal limit per row | Night 64 °F, day 68 °F |
+| U136 | a reading exactly at the limit is not below | Boundary |
+| U137 | outside the heating season there is no limit | Season rule in the export |
+| U138 | flags are listed and sorted | Stable, honest output |
+| U139 | commas, quotes and line breaks are escaped (RFC 4180) | Opens correctly in spreadsheets |
+| U140 | no readings gives just the header | Empty state |
 
 ---
 
@@ -328,7 +358,7 @@ A real (in-memory) Room cache and a fake Open-Meteo that we switch to "offline" 
 
 ---
 
-## 4. Manual test cases — 24 (emulator, plus a real phone for M13–M14)
+## 4. Manual test cases — 28 (emulator, plus a real phone for M13–M14)
 
 Run in order on a fresh install (App info → Storage → Clear storage). Backend running with `npm run dev`.
 
@@ -359,6 +389,10 @@ Run in order on a fresh install (App info → Storage → Clear storage). Backen
 | M22 | Gettysburg Address everywhere | Copy the speech (search "Gettysburg Address text"), paste it into every field: setup, report issue, search, note, case number, sign-in email and password, thermometer address | No crash; one-line fields stay on one line; the counter says "Limit reached"; Save still works where the input is valid | Not run yet |
 | M23 | Long text in the PDF and letter | Report an issue with the speech as its description → Export PDF and Send notice | The PDF wraps the text across pages without running off the edge; the email opens | Not run yet |
 | M24 | Thermometer not heard | Bluetooth mode, Start monitoring, then take the thermometer out of range (another room) for 16 minutes | One "Thermometer not heard" notification; it disappears when the thermometer is back in range; the next reading is flagged GAP_BEFORE | Not run yet |
+| M25 | Photo viewer | Open an issue with a photo → tap the thumbnail; pinch, drag, double-tap; close | Full screen, zooms up to 5×, double-tap resets, full 64-character fingerprint can be selected | Not run yet |
+| M26 | "Did you send it?" | Next step Send notice → email app opens → come back without sending → "Not yet"; repeat and answer "Yes" | Status changes only after "Yes, I sent it"; the timeline shows "Notice sent" once | Not run yet |
+| M27 | Notification buttons | Replay cold night → in the notification tap "Add photo"; repeat with "Open issue" | The new issue opens; "Add photo" also opens the camera once; Back returns to the previous screen | Not run yet |
+| M28 | CSV export | More → Export all readings (CSV) → share to Drive or email → open in a spreadsheet | One row per reading with Boston time, °F, humidity, limit, below yes/no and flags | Not run yet |
 
 Fill in the Result column yourselves after running each one, and change any "Pass" that didn't pass.
 
@@ -386,7 +420,7 @@ Tests are only trusted on the devices they were run on. Record each run here (de
 
 ## Evidence for the update
 
-- Screenshot of the unit-test report (125 passed)
+- Screenshot of the unit-test report (140 passed)
 - Screenshot of the instrumented-test report (23 passed)
 - Screenshot of the backend `npm test` output (13 passed)
 - Screenshot of the Android Studio Run window with the green test tree

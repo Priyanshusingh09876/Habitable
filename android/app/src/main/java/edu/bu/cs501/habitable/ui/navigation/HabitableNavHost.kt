@@ -1,5 +1,6 @@
 package edu.bu.cs501.habitable.ui.navigation
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalFocusManager
@@ -76,7 +77,8 @@ sealed interface Route {
     @Serializable data object Sensors : Route
     @Serializable data object More : Route
     @Serializable data object NewIssue : Route
-    @Serializable data class IssueDetail(val issueId: Long) : Route
+    /** [addPhoto]: opened from the notification's "Add photo" button, so the camera opens once. */
+    @Serializable data class IssueDetail(val issueId: Long, val addPhoto: Boolean = false) : Route
 }
 
 private data class Tab(
@@ -116,11 +118,16 @@ private fun NavHostController.openTab(route: Route) {
     }
 }
 
+/** An issue to open from a notification button. */
+data class DeepLink(val issueId: Long, val addPhoto: Boolean)
+
 @Composable
 fun HabitableNavHost(
     container: AppContainer,
     startAtSetup: Boolean,
     navController: NavHostController = rememberNavController(),
+    deepLink: DeepLink? = null,
+    onDeepLinkHandled: () -> Unit = {},
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
@@ -241,8 +248,16 @@ fun HabitableNavHost(
             composable<Route.IssueDetail> { entry ->
                 val args = entry.toRoute<Route.IssueDetail>()
                 val vm: IssueDetailViewModel = viewModel(factory = HabitableViewModelFactory(container, issueId = args.issueId))
-                IssueDetailScreen(viewModel = vm, onBack = { navController.popBackStack() })
+                IssueDetailScreen(viewModel = vm, onBack = { navController.popBackStack() }, openCameraOnStart = args.addPhoto)
             }
+        }
+        // A notification button: open that issue on top of the current tab (Back returns there).
+        LaunchedEffect(deepLink, startAtSetup) {
+            val link = deepLink ?: return@LaunchedEffect
+            if (!startAtSetup) {
+                navController.navigate(Route.IssueDetail(link.issueId, link.addPhoto)) { launchSingleTop = true }
+            }
+            onDeepLinkHandled()
         }
     }
 }

@@ -61,17 +61,24 @@ The Govee H5075 broadcasts its temperature in its Bluetooth advertisement every 
 
 - **Photos** use the system camera (`ActivityResultContracts.TakePicture`) writing into the app's private folder through a `FileProvider`, so the app needs **no camera permission**. `PhotosRepository.add()` hashes the file with **SHA-256** and stores the photo row and the "Photo added" timeline event in one transaction.
 - **Notice:** `NoticeTemplate` writes a dated letter citing 105 CMR 410.180 with the landlord's name; it opens in the email app. `IssueStatus` only allows the legal order Open → Notice sent → Inspection requested → Certified → Resolved.
-- **PDF:** `EvidenceReport` (pure Kotlin, unit-tested) decides every word and number; `PdfEvidenceWriter` draws it with Android's built-in `PdfDocument`, including the chart, page breaks and each photo's 64-character fingerprint.
+- **Photo viewer:** tapping a thumbnail opens it full screen with pinch-to-zoom and the selectable 64-character fingerprint (`PhotoViewer.kt`).
+- **"Did you send it?"** The email app cannot report whether Send was pressed, so the notice step is logged only after the tenant confirms on return (`ActivityResultContracts.StartActivityForResult`).
+- **PDF:** `EvidenceReport` (pure Kotlin, unit-tested) decides every word and number; `PdfEvidenceWriter` draws it with Android's built-in `PdfDocument`, including the chart, page breaks and each photo's 64-character fingerprint. The summary pairs the coldest indoor reading with the outdoor temperature at that hour ("21°F outdoors while the apartment was 58°F"), which shows the cold came from missing heat.
+- **CSV export:** every reading with Boston time, the legal limit at that moment, whether it was below, and its quality flags (`ReadingsCsv`, unit-tested), shared through the `FileProvider`.
 
-### 2.8 Chart
+### 2.8 Alerts that lead to evidence
+
+The "No heat" alert carries **Open issue** and **Add photo** buttons; "Add photo" opens the new issue and the camera in one tap. The buttons reach `MainActivity` as intent extras (also through `onNewIntent` when the app is open) and navigate with a type-safe `Route.IssueDetail(issueId, addPhoto)`. **Mold risk:** `MoldRisk` (pure, tested) flags 24 hours with every humidity reading at or above 60 % and no hour-long gap; `ingest()` then opens one automatic mold issue with the same alert buttons. Both alerts are mirrored to a paired Wear OS watch.
+
+### 2.9 Chart
 
 The chart is drawn by us on a Compose **Canvas** (`TemperatureChart.kt`, `drawWithCache`). We first tried the Vico chart library, but it drew the legal limit as a **slanted line** between points, while the law changes in a **step** at 7 am and 11 pm. A Canvas gives an exact stepped limit and shading for every period below it. `BuildChartData` thins long histories to at most 800 points while keeping each bucket's minimum and maximum, so a cold dip is never hidden; spans and axes still use every reading.
 
-### 2.9 Backend and sync
+### 2.10 Backend and sync
 
 A Node/Express API (`backend/`) with JWT sign-in and **bcrypt** password hashing, memory or Postgres storage, and a Render deployment blueprint. `SyncRepository` uploads readings, issue summaries (never the description) and photo fingerprints; the server returns the ids it accepted, the app marks them synced, and re-sending is idempotent. An expired token (HTTP 401) signs the user out with a message. `SyncWorker` repeats the sync every six hours when online.
 
-### 2.10 Key design decisions and trade-offs
+### 2.11 Key design decisions and trade-offs
 
 | Decision | Why | Trade-off we accepted |
 | --- | --- | --- |
@@ -86,16 +93,16 @@ A Node/Express API (`backend/`) with JWT sign-in and **bcrypt** password hashing
 
 ## 3. Testing, quality, security and accessibility
 
-### 3.1 Tests: 161 automated, 24 manual
+### 3.1 Tests: 176 automated, 28 manual
 
 | Level | Count | Examples |
 | --- | --- | --- |
-| Unit (JVM, no Android) | 125 | Legal boundaries (6:59 vs 7:00 am, Sept 14 vs 15); violation periods and gaps; text limits at 79/80/81 characters; **ViewModel tests with a fake repository** injected through the `IssueWriter` interface, including a forced save failure; PDF content; thermometer-silence thresholds |
+| Unit (JVM, no Android) | 140 | Legal boundaries (6:59 vs 7:00 am, Sept 14 vs 15); violation periods and gaps; text limits at 79/80/81 characters; **ViewModel tests with a fake repository** injected through the `IssueWriter` interface, including a forced save failure; PDF content including outdoor context; thermometer-silence thresholds; the mold-risk rule; the CSV export format |
 | Integration (emulator, real Room) | 15 | The ingest pipeline end to end; photos; **forced errors** from a fake Open-Meteo (offline, HTTP 503, empty answer) |
 | Compose UI, end to end | 8 | Report an issue and find it in the database; search and open; Home states; the **Gettysburg Address** pasted into title, description and search |
 | Backend | 13 | Auth, readings, anchors, issues, validation and error handling |
 
-All automated tests pass in the final run with `run-all-tests.ps1`, which runs all four suites; GitHub Actions runs the backend tests, the Android build and the unit tests on every push. Manual cases M1–M24 (`docs/TESTING.md`) cover the real thermometer, camera, PDF, large text, TalkBack, rotation, tablet and long pasted text.
+All automated tests pass in the final run with `run-all-tests.ps1`, which runs all four suites; GitHub Actions runs the backend tests, the Android build and the unit tests on every push. Manual cases M1–M28 (`docs/TESTING.md`) cover the real thermometer, camera, PDF, large text, TalkBack, rotation, tablet and long pasted text.
 
 ### 3.2 Failure handling
 
@@ -143,6 +150,6 @@ Section titles are announced as headings; icon buttons have descriptions; the ch
 ## 6. Known limitations and future work
 
 - The overnight battery drain has been estimated, not yet measured across phones; some manufacturers' battery savers may stop the service.
-- There is no restore from the server on a new phone, and "Notice sent" is logged when the email app opens, not when the tenant presses Send.
+- There is no restore from the server on a new phone.
 - The Room migration and on-device tests are not yet in CI.
-- Future work: restore after sign-in, a full-screen photo viewer, a two-pane tablet layout, a mold alert from humidity, and a small Wear OS app with a glanceable temperature.
+- Future work: restore after sign-in, a two-pane tablet layout, Spanish translation, a small Wear OS app with a glanceable temperature, and publishing on Google Play (target API 36, upload-key signing, privacy policy and Data safety form, then the required 14-day closed test with 12 testers).
