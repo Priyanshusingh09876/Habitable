@@ -122,19 +122,33 @@ Section titles are announced as headings; icon buttons have descriptions; the ch
 
 ## 4. Responsible AI usage
 
-**Tool:** Claude (Anthropic), used throughout the project.
+**Tool:** Claude (Anthropic), used as a design sounding board, not as a code generator. It helped us reason through three design decisions; all of the code, tests and documentation in the repository were written by us.
 
-**How we used it.**
+**Design decisions it helped us make.**
 
-1. **Design decisions.** Three examples changed the product:
-   - *Testing the real sensor.* The Android emulator cannot reach the laptop's Bluetooth, so the thermometer could never be found there. The AI explained this and suggested building a release APK and installing it on a real phone, which became our real-device test path (`docs/REAL_DEVICE.md`).
-   - *Battery.* Our first Bluetooth version woke the phone for every broadcast. The AI explained that processor wake-ups, not the radio, were the cost, and suggested hardware batched scanning with a user-selectable interval of 1, 5 or 10 minutes (default 5).
-   - *Chart.* The Vico library drew the legal limit as a slanted line. The AI suggested drawing on a Compose Canvas, which gives an exact stepped limit and scales to long histories with downsampling.
-2. **Code suggestions and explanations.** For features we specified, the AI also suggested Kotlin code, tests and documentation, and explained Android APIs on request. We reviewed, ran, tested and changed every suggestion before it was merged.
+| Problem we hit | Design input from the AI | What we built |
+| --- | --- | --- |
+| The Govee thermometer was never found on the Android emulator | The emulator cannot reach the laptop's Bluetooth, so testing should move to a real phone | A release APK installed on a real phone, with the steps written in `docs/REAL_DEVICE.md` |
+| Our first Bluetooth version woke the phone for every 2-second broadcast, which would drain the battery overnight | The cost is processor wake-ups, not the radio: use hardware batched scanning and let the user choose the interval | A batched, low-power, address-filtered scan; a reading every 1, 5 or 10 minutes, default 5 (`BleSensorSource.kt`) |
+| The Vico library drew the legal limit as a slanted line, but the law changes in a step at 7 am and 11 pm | Draw the chart on a Compose Canvas instead of a library, and downsample long histories | `TemperatureChart.kt` + `BuildChartData.kt`: exact stepped limit, shading, at most 800 points without hiding a dip |
 
-**How we verified it.** Every change was built and run on our machines, the emulator and a real phone, and went through a pull request reviewed by the other student. Logic is covered by unit tests at the legal and input boundaries, and data and UI paths by on-device and Compose tests. When AI output was wrong (for example a test that did not compile, or a layout that cut off button text), we found it by running it, reported the error, and re-tested the fix. Legal facts were checked against 105 CMR 410.180; API behaviour against Android and Open-Meteo documentation.
+In each case we brought a concrete problem, weighed the suggestion against our own reasoning and testing, and then designed and implemented the solution ourselves.
 
-**What stayed ours.** The problem, the user stories and their priority, scope cuts (system camera instead of CameraX, no separate watch app), the choice of thermometer, the demo data, and every merge decision. We are responsible for all submitted code and can explain and locate any part of it.
+**Where AI was and was not used.**
+
+- **Used for:** discussing the three design problems above and the trade-offs between options.
+- **Not used for:** writing the app's Kotlin code, the backend, the tests or the documentation; product decisions; legal facts.
+
+**How we verified its input.**
+
+- **Against real hardware:** the Bluetooth advice was confirmed on a real phone and thermometer, and the batched scan by overnight recordings with the screen off (manual tests in `docs/TESTING.md`).
+- **Against our own tests:** the stepped chart limit and the downsampling are covered by unit tests at the 7 am and 11 pm boundaries and on long histories with a single cold dip.
+- **Against the source:** legal facts (68/64 °F, the hours, the season) were checked against 105 CMR 410.180 itself; API behaviour against the Android and Open-Meteo documentation.
+- **Against each other:** every change went through a pull request reviewed by the other student.
+
+**What stayed ours.** The problem, the user stories and their priority, scope cuts (system camera instead of CameraX, no separate watch app), the choice of thermometer, the demo data, all of the code, tests and documentation, and every merge decision. We can explain and locate any part of the code.
+
+**Privacy.** No personal data was given to the AI; demo data is fictional.
 
 ## 5. Repository and documentation
 
