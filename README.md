@@ -185,5 +185,5 @@ Habitable's own code is released under the [MIT License](LICENSE).
 
 ## Generative AI use
 
-We used Claude (Anthropic) for design decisions (testing the thermometer on a real phone because the emulator has no Bluetooth; batched scanning with a 1/5/10-minute interval for battery; a Compose Canvas chart instead of the Vico library, which drew the stepped legal limit as a slanted line) and for code, test and documentation suggestions on features we specified. We built, ran and tested every change on our machines and a real phone, reviewed every pull request, and can explain any part of the code. Details: [docs/AI_USE.md](docs/AI_USE.md) and section 4 of the [final report](docs/FINAL_REPORT.md).
+We used Claude (Anthropic) for design decisions (testing the thermometer on a real phone because the emulator has no Bluetooth; batched scanning with a 1/5/10-minute interval for battery; a Compose Canvas chart instead of the Vico library, which drew the stepped legal limit as a slanted line). We built, ran and tested every change on our machines and a real phone, reviewed every pull request, and can explain any part of the code. Details: [docs/AI_USE.md](docs/AI_USE.md) and section 4 of the [final report](docs/FINAL_REPORT.md).
 
