@@ -157,10 +157,22 @@ fun IssueDetailScreen(
     // PDF export and photo results arrive as one-shot events from the ViewModel.
     val exporting by viewModel.exporting.collectAsStateWithLifecycle()
     val event by viewModel.event.collectAsStateWithLifecycle()
+    // The packet being previewed; a path so it survives rotation.
+    var previewPdfPath by rememberSaveable { mutableStateOf<String?>(null) }
+    previewPdfPath?.let { path ->
+        val file = File(path)
+        PdfPreviewDialog(
+            file = file,
+            onShare = { sharePdf(context, viewModel.uriFor(file)) },
+            onDismiss = { previewPdfPath = null },
+        )
+    }
     LaunchedEffect(event) {
         when (val e = event) {
             is IssueDetailEvent.PdfReady -> {
-                sharePdf(context, viewModel.uriFor(e.file))
+                // Show every page in the app first; the share sheet only previews page 1.
+                previewPdfPath = e.file.absolutePath
+                Toast.makeText(context, "Evidence packet ready: ${e.pages} " + if (e.pages == 1) "page" else "pages", Toast.LENGTH_SHORT).show()
                 viewModel.eventShown()
             }
             is IssueDetailEvent.Message -> {

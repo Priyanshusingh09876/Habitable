@@ -116,8 +116,8 @@ class IssueDetailViewModel(
             )
             val stamp = DateTimeFormatter.ofPattern("yyyyMMdd_HHmm", Locale.US).withZone(HeatRules.BOSTON).format(Instant.ofEpochMilli(now))
             val out = photos.exportFile("Habitable_issue${state.issue.id}_$stamp.pdf")
-            withContext(Dispatchers.IO) { pdf.write(report, out) { name -> photos.fileNamed(name) } }
-            _event.value = IssueDetailEvent.PdfReady(out)
+            val pages = withContext(Dispatchers.IO) { pdf.write(report, out) { name -> photos.fileNamed(name) } }
+            _event.value = IssueDetailEvent.PdfReady(out, pages)
         } catch (e: Exception) {
             _event.value = IssueDetailEvent.Message("Could not create the PDF: ${e.message ?: "unknown error"}")
         } finally {
@@ -155,8 +155,8 @@ sealed interface IssueDetailUiState {
 }
 
 sealed interface IssueDetailEvent {
-    /** The PDF packet is written and can be handed to the share sheet. */
-    data class PdfReady(val file: File) : IssueDetailEvent
+    /** The PDF packet is written: shown in the in-app preview, then shared from there. */
+    data class PdfReady(val file: File, val pages: Int) : IssueDetailEvent
     data class Message(val text: String) : IssueDetailEvent
 }
 

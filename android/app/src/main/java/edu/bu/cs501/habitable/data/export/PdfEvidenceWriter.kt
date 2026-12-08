@@ -31,11 +31,12 @@ class PdfEvidenceWriter(private val zone: ZoneId = ZoneId.of("America/New_York")
     /**
      * Writes the packet to [out]. [photoFile] resolves a photo's file name to the
      * file on disk (null or missing files are listed without a thumbnail).
+     * Returns the number of pages written, so the app can tell the user.
      */
-    fun write(report: EvidenceReport, out: File, photoFile: (String) -> File?) {
+    fun write(report: EvidenceReport, out: File, photoFile: (String) -> File?): Int {
         val doc = PdfDocument()
         val page = Pager(doc)
-        try {
+        return try {
             page.title(report.title)
             page.small(report.generatedLine)
             page.gap(10f)
@@ -82,6 +83,7 @@ class PdfEvidenceWriter(private val zone: ZoneId = ZoneId.of("America/New_York")
             page.finish(report.disclaimer)
             out.parentFile?.mkdirs()
             out.outputStream().use { doc.writeTo(it) }
+            page.pages
         } finally {
             doc.close()
         }
@@ -94,6 +96,9 @@ class PdfEvidenceWriter(private val zone: ZoneId = ZoneId.of("America/New_York")
         private lateinit var canvas: Canvas
         private var y = 0f
         private var footer = ""
+
+        /** Pages started so far; after [finish], the page count of the packet. */
+        val pages: Int get() = pageNumber
 
         private val titlePaint = text(20f, NAVY, bold = true)
         private val headingPaint = text(13f, EMBER, bold = true)
