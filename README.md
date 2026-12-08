@@ -14,7 +14,7 @@ Team: **Ankita Patra** (evidence, issues, notices, PDF) and **Priyanshu Singh** 
 | Proposal | Oct 20 | Submitted — [docs/Project_Proposal_Oct20.pdf](docs/Project_Proposal_Oct20.pdf) |
 | Update 1: vertical slice | Nov 10 | Done — [docs/UPDATE1.md](docs/UPDATE1.md) |
 | Update 2: feature-complete beta | Nov 24 | Done — [docs/UPDATE2.md](docs/UPDATE2.md) |
-| **Final submission and showcase** | **Dec 8** | **This release — [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md), demo script [docs/FINAL_DEMO_SCRIPT.md](docs/FINAL_DEMO_SCRIPT.md)** |
+| **Final submission and showcase** | **Dec 8** | **This release — [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)** |
 
 ---
 
